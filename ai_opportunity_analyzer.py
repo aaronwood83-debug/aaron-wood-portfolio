@@ -15,6 +15,8 @@ python ai_opportunity_analyzer.py --input data.json --output report.json
 
 import json
 import math
+import argparse
+import sys
 from typing import Dict, List, Tuple
 from dataclasses import dataclass, asdict
 from datetime import datetime
@@ -637,55 +639,42 @@ class AIOpportunityAnalyzer:
         return filename
 
 
-# Example usage
-if __name__ == "__main__":
-    # Example: Contract review process
-    contract_process = ProcessInput(
-        process_name="Contract Review Process",
-        department="Legal/Procurement",
-        annual_volume=200,
-        avg_time_per_instance=3.0,
-        num_people=3,
-        error_rate=0.17,
-        consistency_level="medium",
-        data_format="unstructured",
-        data_location="single",
-        data_quality="clean",
-        data_access="easy",
-        decision_type="judgment",
-        requires_expertise=True,
-        multiple_factors=True,
-        unclear_criteria=False,
-        compliance_considerations=True,
-        subjective_judgment=True,
-        annual_labor_cost=90000,
-        annual_tool_cost=5000,
-        annual_error_cost=180000,
-        annual_delay_cost=135000,
-        annual_opportunity_cost=45000,
-        annual_hidden_cost=0,
-        data_digital=True,
-        process_ownership_clear=True,
-        systems_have_apis=True,
-        sample_data_available=True,
-        success_metrics_defined=True,
-        executive_sponsor=True,
-        stakeholder_openness=True,
-        change_capacity=True,
-        experimentation_culture=True,
-        resources_available=True,
-        aligns_with_priorities=True,
-        executive_visibility=True,
-        customer_impact=False,
-        competitive_advantage=True,
-        innovation_showcase=True
-    )
+def load_process_from_json(json_data: dict) -> ProcessInput:
+    """Load a ProcessInput from JSON data"""
+    return ProcessInput(**json_data)
 
-    # Analyze
-    analyzer = AIOpportunityAnalyzer()
-    result = analyzer.analyze_process(contract_process)
 
-    # Print summary
+def load_processes_from_file(filename: str) -> List[ProcessInput]:
+    """Load process(es) from a JSON file
+
+    File can contain either:
+    - A single process object
+    - An array of process objects
+    - An object with a "processes" key containing an array
+    """
+    with open(filename, 'r') as f:
+        data = json.load(f)
+
+    processes = []
+
+    if isinstance(data, list):
+        # Array of processes
+        for item in data:
+            processes.append(load_process_from_json(item))
+    elif isinstance(data, dict):
+        if "processes" in data:
+            # Object with "processes" key
+            for item in data["processes"]:
+                processes.append(load_process_from_json(item))
+        else:
+            # Single process object
+            processes.append(load_process_from_json(data))
+
+    return processes
+
+
+def print_analysis_summary(result: OpportunityRecommendation):
+    """Print a formatted analysis summary"""
     print("=" * 60)
     print(f"AI OPPORTUNITY ANALYSIS: {result.process_name}")
     print("=" * 60)
@@ -707,7 +696,176 @@ if __name__ == "__main__":
         print(f"  {i}. {step}")
     print("=" * 60)
 
+
+# Example usage
+if __name__ == "__main__":
+    # Parse command-line arguments
+    parser = argparse.ArgumentParser(
+        description="AI Opportunity Discovery System - Analyze business processes for AI automation opportunities"
+    )
+    parser.add_argument(
+        "--input", "-i",
+        help="Input JSON file containing process data",
+        type=str
+    )
+    parser.add_argument(
+        "--output", "-o",
+        help="Output JSON file for analysis results (default: ai_opportunity_analysis.json)",
+        type=str,
+        default="ai_opportunity_analysis.json"
+    )
+    parser.add_argument(
+        "--template",
+        help="Generate a template JSON file and exit",
+        action="store_true"
+    )
+
+    args = parser.parse_args()
+
+    # Handle template generation
+    if args.template:
+        template_file = "process_template.json"
+        template = {
+            "process_name": "Example Process Name",
+            "department": "Department Name",
+            "annual_volume": 100,
+            "avg_time_per_instance": 1.0,
+            "num_people": 2,
+            "error_rate": 0.05,
+            "consistency_level": "medium",
+            "data_format": "structured",
+            "data_location": "single",
+            "data_quality": "clean",
+            "data_access": "easy",
+            "decision_type": "rules",
+            "requires_expertise": False,
+            "multiple_factors": False,
+            "unclear_criteria": False,
+            "compliance_considerations": False,
+            "subjective_judgment": False,
+            "annual_labor_cost": 50000,
+            "annual_tool_cost": 5000,
+            "annual_error_cost": 10000,
+            "annual_delay_cost": 5000,
+            "annual_opportunity_cost": 0,
+            "annual_hidden_cost": 0,
+            "data_digital": True,
+            "process_ownership_clear": True,
+            "systems_have_apis": True,
+            "sample_data_available": True,
+            "success_metrics_defined": True,
+            "executive_sponsor": True,
+            "stakeholder_openness": True,
+            "change_capacity": True,
+            "experimentation_culture": True,
+            "resources_available": True,
+            "aligns_with_priorities": True,
+            "executive_visibility": True,
+            "customer_impact": False,
+            "competitive_advantage": False,
+            "innovation_showcase": False
+        }
+        with open(template_file, 'w') as f:
+            json.dump(template, f, indent=2)
+        print(f"Template file created: {template_file}")
+        sys.exit(0)
+
+    # Initialize analyzer
+    analyzer = AIOpportunityAnalyzer()
+
+    # Load processes from input file or use example
+    if args.input:
+        try:
+            processes = load_processes_from_file(args.input)
+            print(f"Loaded {len(processes)} process(es) from {args.input}\n")
+        except FileNotFoundError:
+            print(f"Error: Input file '{args.input}' not found")
+            sys.exit(1)
+        except json.JSONDecodeError as e:
+            print(f"Error: Invalid JSON in input file - {e}")
+            sys.exit(1)
+        except Exception as e:
+            print(f"Error loading input file: {e}")
+            sys.exit(1)
+    else:
+        # Use example process
+        print("No input file specified. Running with example data...\n")
+        contract_process = ProcessInput(
+            process_name="Contract Review Process",
+            department="Legal/Procurement",
+            annual_volume=200,
+            avg_time_per_instance=3.0,
+            num_people=3,
+            error_rate=0.17,
+            consistency_level="medium",
+            data_format="unstructured",
+            data_location="single",
+            data_quality="clean",
+            data_access="easy",
+            decision_type="judgment",
+            requires_expertise=True,
+            multiple_factors=True,
+            unclear_criteria=False,
+            compliance_considerations=True,
+            subjective_judgment=True,
+            annual_labor_cost=90000,
+            annual_tool_cost=5000,
+            annual_error_cost=180000,
+            annual_delay_cost=135000,
+            annual_opportunity_cost=45000,
+            annual_hidden_cost=0,
+            data_digital=True,
+            process_ownership_clear=True,
+            systems_have_apis=True,
+            sample_data_available=True,
+            success_metrics_defined=True,
+            executive_sponsor=True,
+            stakeholder_openness=True,
+            change_capacity=True,
+            experimentation_culture=True,
+            resources_available=True,
+            aligns_with_priorities=True,
+            executive_visibility=True,
+            customer_impact=False,
+            competitive_advantage=True,
+            innovation_showcase=True
+        )
+        processes = [contract_process]
+
+    # Analyze processes
+    if len(processes) == 1:
+        result = analyzer.analyze_process(processes[0])
+        print_analysis_summary(result)
+        analyzer.opportunities = [result]
+    else:
+        results = analyzer.analyze_portfolio(processes)
+        print(f"\n{'=' * 60}")
+        print(f"PORTFOLIO ANALYSIS - {len(results)} Opportunities")
+        print(f"{'=' * 60}\n")
+
+        summary = analyzer.generate_summary()
+        print(f"Total Current Cost: ${summary['total_current_cost']:,.2f}")
+        print(f"Total Expected Benefit: ${summary['total_expected_benefit']:,.2f}")
+        print(f"Total Implementation Cost: ${summary['total_implementation_cost']:,.2f}")
+        print(f"Portfolio ROI: {summary['portfolio_roi_percentage']}%")
+        print(f"\nOpportunities by Tier:")
+        for tier, count in summary['opportunities_by_tier'].items():
+            print(f"  {tier}: {count}")
+
+        print(f"\n{'=' * 60}")
+        print("TOP OPPORTUNITIES")
+        print(f"{'=' * 60}\n")
+
+        for i, result in enumerate(results[:5], 1):
+            print(f"{i}. {result.process_name}")
+            print(f"   Priority Score: {result.priority_score}/10 | Tier: {result.priority_tier}")
+            print(f"   ROI: {result.roi_analysis.roi_percentage}% | Payback: {result.roi_analysis.payback_months} months")
+            print()
+
     # Export results
-    analyzer.opportunities = [result]
-    filename = analyzer.export_results()
+    filename = analyzer.export_results(args.output)
     print(f"\nFull analysis exported to: {filename}")
+    print(f"\nTo analyze your own data:")
+    print(f"  1. Create a template: python ai_opportunity_analyzer.py --template")
+    print(f"  2. Edit the template with your data")
+    print(f"  3. Run analysis: python ai_opportunity_analyzer.py --input your_data.json")
